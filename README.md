@@ -18,3 +18,9 @@ Node 22.13 or newer is required. Install dependencies with pnpm install, then pn
 Import this source as a starting point. Ask the platform agent to replace ChatGPT Sites authentication with the host's own server-verified authentication, adapt Cloudflare D1 access to its supported database, and replace the Vinext/Sites build configuration as necessary. Keep API authorization and per-user data isolation. The current project is not a ready-to-run Replit deployment.
 
 No user notebook data, API keys, repository credentials, node_modules, or build output is included. Use Download backup inside the live app to export your study records separately.
+
+## Commercial Licensing
+
+Original proprietary material is reserved to Jason Paul Edwards. Commercial use, redistribution, resale and white-label licensing require prior written authorization and agreed licensing fees, except where existing licenses, applicable law or GitHub terms permit otherwise. Third-party materials retain their respective licenses.
+
+For pricing and licensing inquiries, visit [jasonpauledwards.com](https://jasonpauledwards.com/). See [LICENSE](LICENSE) for applicable terms.
