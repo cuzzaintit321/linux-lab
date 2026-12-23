@@ -1,6 +1,20 @@
 # Linux Lab — Living Study Guide
 
+[![Automated checks](https://github.com/cuzzaintit321/linux-lab/actions/workflows/validate.yml/badge.svg)](https://github.com/cuzzaintit321/linux-lab/actions/workflows/validate.yml)
+
 Private study notebook with source-linked draft review, approval/edit/merge/discard, searchable library, flashcards, self-rated quizzes, progress tracking, and JSON backup/restore.
+
+## Engineering overview
+
+A study-data workflow that converts submitted notes into reviewable draft records before flashcards enter the approved knowledge library. The hosted identity and D1 persistence boundaries are essential; source portability requires explicit adaptation rather than merely copying the UI.
+
+**Source map**
+
+- [`app`](app) — Application routes.
+- [`db`](db) — Data access.
+- [`drizzle`](drizzle) — Database schemas and migrations.
+- [`HOSTING-README.md`](HOSTING-README.md) — Hosting requirements.
+- [`worker`](worker) — Deployment runtime.
 
 ## Current version
 Draft generation is extractive and rule-based. No AI provider is connected. Paste notes or upload .txt/.md files, then review the drafts before approving them.
