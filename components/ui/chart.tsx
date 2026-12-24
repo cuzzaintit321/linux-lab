@@ -41,6 +41,21 @@ function useChart() {
   return context
 }
 
+const SAFE_CSS_IDENT_RE = /^[A-Za-z0-9_-]+$/
+const SAFE_CSS_COLOR_RE =
+  /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,32}|(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch)\([0-9.,%\s/-]+\)|var\(--[A-Za-z0-9_-]+\))$/
+
+function sanitizeChartId(value: string): string {
+  const cleaned = value.replace(/[^A-Za-z0-9_-]/g, "")
+  return cleaned || "chart"
+}
+
+function sanitizeCssColor(value: string | undefined): string | null {
+  if (!value) return null
+  const trimmed = value.trim()
+  return SAFE_CSS_COLOR_RE.test(trimmed) ? trimmed : null
+}
+
 function ChartContainer({
   id,
   className,
@@ -59,7 +74,7 @@ function ChartContainer({
   }
 }) {
   const uniqueId = React.useId()
-  const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`
+  const chartId = sanitizeChartId(`chart-${id ?? uniqueId.replace(/:/g, "")}`)
 
   return (
     <ChartContext.Provider value={{ config }}>
@@ -84,37 +99,40 @@ function ChartContainer({
 }
 
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
+  const safeId = SAFE_CSS_IDENT_RE.test(id) ? id : null
   const colorConfig = Object.entries(config).filter(
-    ([, config]) => config.theme ?? config.color
+    ([key, itemConfig]) =>
+      SAFE_CSS_IDENT_RE.test(key) && (itemConfig.theme ?? itemConfig.color)
   )
 
-  if (!colorConfig.length) {
+  if (!safeId || !colorConfig.length) {
     return null
   }
 
-  return (
-    <style
-      dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
-          .map(([theme, media]) => {
-            const rule = `
-[data-chart=${id}] {
-${colorConfig
-  .map(([key, itemConfig]) => {
-    const color =
-      itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ??
-      itemConfig.color
-    return color ? `  --color-${key}: ${color};` : null
-  })
-  .join("\n")}
-}
-`
-            return media ? `@media ${media} {\n${rule}}\n` : rule
-          })
-          .join("\n"),
-      }}
-    />
-  )
+  const cssText = Object.entries(THEMES)
+    .map(([theme, media]) => {
+      const declarations = colorConfig
+        .map(([key, itemConfig]) => {
+          const rawColor =
+            itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ??
+            itemConfig.color
+          const color = sanitizeCssColor(rawColor)
+          return color ? `  --color-${key}: ${color};` : null
+        })
+        .filter(Boolean)
+        .join("\n")
+      if (!declarations) return null
+      const rule = `[data-chart=${safeId}] {\n${declarations}\n}`
+      return media ? `@media ${media} {\n${rule}\n}` : rule
+    })
+    .filter(Boolean)
+    .join("\n")
+
+  if (!cssText) {
+    return null
+  }
+
+  return <style>{cssText}</style>
 }
 
 const ChartTooltip = RechartsPrimitive.Tooltip

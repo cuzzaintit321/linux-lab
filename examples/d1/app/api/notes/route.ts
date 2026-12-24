@@ -3,16 +3,18 @@ import { getDb } from "../../../../../db";
 import { notes } from "../../../db/schema";
 
 function toRouteErrorMessage(error: unknown) {
-  const message = error instanceof Error ? error.message : "Unexpected error";
+  const message = error instanceof Error ? error.message : "";
   const detail =
-    error instanceof Error && error.cause instanceof Error ? error.cause.message : "";
+    error instanceof Error && error.cause instanceof Error
+      ? error.cause.message
+      : "";
   const combined = `${message}\n${detail}`;
 
   if (combined.includes("no such table") || combined.includes('from "notes"')) {
     return "The notes table is unavailable. Generate the migration locally with `npm run db:generate`, then deploy so the platform can apply the generated SQL to the real D1 database.";
   }
 
-  return message;
+  return "Unexpected database error";
 }
 
 export async function GET() {
@@ -24,11 +26,14 @@ export async function GET() {
       .orderBy(desc(notes.createdAt), desc(notes.id))
       .limit(20);
 
-    return Response.json({ notes: rows });
-  } catch (error) {
     return Response.json(
-      { error: toRouteErrorMessage(error) },
-      { status: 500 }
+      { notes: rows },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  } catch {
+    return Response.json(
+      { error: "Failed to load notes" },
+      { status: 500, headers: { "Cache-Control": "private, no-store" } },
     );
   }
 }
@@ -36,23 +41,36 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const payload = (await request.json()) as {
-      title?: string;
-      content?: string;
+      title?: unknown;
+      content?: unknown;
     };
-    const title = payload.title?.trim() ?? "";
-    const content = payload.content?.trim() ?? "";
+    const title = typeof payload.title === "string" ? payload.title.trim() : "";
+    const content =
+      typeof payload.content === "string" ? payload.content.trim() : "";
 
-    if (!title) {
-      return Response.json({ error: "title is required" }, { status: 400 });
+    if (!title || title.length > 200) {
+      return Response.json(
+        { error: "title is required and must be at most 200 characters" },
+        { status: 400, headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
+    if (content.length > 50_000) {
+      return Response.json(
+        { error: "content must be at most 50000 characters" },
+        { status: 413, headers: { "Cache-Control": "private, no-store" } },
+      );
     }
 
     const db = getDb();
     const [note] = await db.insert(notes).values({ title, content }).returning();
-    return Response.json({ note }, { status: 201 });
+    return Response.json(
+      { note },
+      { status: 201, headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch (error) {
     return Response.json(
       { error: toRouteErrorMessage(error) },
-      { status: 500 }
+      { status: 500, headers: { "Cache-Control": "private, no-store" } },
     );
   }
 }
