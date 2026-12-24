@@ -1,0 +1,27 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "isolatedModules": false,
+    "incremental": false,
+    "types": ["node"],
+    "sourceMap": false
+  },
+  "include": [
+    "lib/auth-utils.ts",
+    "lib/notebook-api.ts",
+    "lib/notebook-schema.ts",
+    "lib/notebook-utils.ts",
+    "lib/security-headers.ts",
+    "tests/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    ".vinext",
+    ".wrangler",
+    ".sites-runtime"
+  ]
+}
